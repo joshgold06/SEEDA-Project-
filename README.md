@@ -132,13 +132,14 @@ Every route checks who is calling: a signed-in user's bearer token (checked with
 | POST | `/api/explain` | AI summary of one lead's record. 30 a day. | Signed-in user |
 | POST | `/api/email` | AI outreach email draft. 20 a day. | Signed-in user |
 | POST | `/api/agent/run` | Runs the prep agent once, now (shares the agent's daily cap). | Signed-in user |
+| DELETE | `/api/leads/[id]` | Permanently deletes a lead the caller added by hand, with their stage, draft, contacts and research for it. Shared leads are refused (403). | Signed-in user, own hand-added leads only |
 | GET | `/api/account/export` | Downloads everything stored about the caller, as JSON. | Signed-in user, own data only |
 | DELETE | `/api/account` | Deletes the caller's account and data. Body: `{ "confirm": "DELETE" }`. | Signed-in user, own account only |
 | GET | `/api/cron/daily` | Scheduled scan. | Vercel Cron (`CRON_SECRET`) |
 | GET | `/api/cron/insights` | Scheduled AI summaries. | Vercel Cron (`CRON_SECRET`) |
 | GET | `/api/cron/agent` | Scheduled prep agent. | Vercel Cron (`CRON_SECRET`) |
 
-Reading and changing a person's own pipeline, drafts, contacts, settings and saved views happens directly from the browser through Supabase, limited by row-level security.
+Removing a shared lead from a pipeline only clears that person's stage for it, so the lead stays for everyone else. Reading and changing a person's own pipeline, drafts, contacts, settings and saved views happens directly from the browser through Supabase, limited by row-level security.
 
 ## 7. Where the logic lives
 

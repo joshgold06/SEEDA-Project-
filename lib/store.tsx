@@ -8,6 +8,7 @@ import { Draft, generateDraft } from "./outreach";
 import { useAuth } from "./AuthContext";
 import { leadAllowed, useSettings } from "./settings";
 import { ensureOrganizations } from "./leads/organizations";
+import { failureMessage, readJson } from "./http";
 import { createClient, isSupabaseConfigured } from "./supabase/client";
 import {
   actionToRow,
@@ -34,6 +35,11 @@ interface Store extends State {
   update: (id: string, patch: Partial<Opportunity>) => void;
   setStage: (id: string, stage: Stage | null) => void;
   addLead: (lead: Opportunity) => void;
+  /**
+   * Permanently deletes a lead the person added by hand, with its stage, draft, contacts and research. Shared leads
+   * cannot be deleted; take them off the pipeline with setStage(id, null) instead.
+   */
+  deleteLead: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   saveDraft: (id: string, draft: Draft) => void;
   getDraft: (id: string) => Draft;
   contactsFor: (opportunityId: string) => Contact[];
@@ -169,6 +175,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [supabase, commit, saveAction]
   );
 
+  const deleteLead = useCallback(
+    async (id: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!supabase) return { ok: false, error: "The database isn't connected." };
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return { ok: false, error: "Your session expired. Sign in again." };
+      try {
+        const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+        // 404: the lead is not in the database (already deleted, or it never finished saving), so it only needs to
+        // leave the screen.
+        if (!res.ok && res.status !== 404) return { ok: false, error: failureMessage(res, await readJson(res), "The lead could not be deleted.") };
+      } catch {
+        return { ok: false, error: "Couldn't reach the server. Check your connection and try again." };
+      }
+      const current = stateRef.current;
+      const { [id]: _draft, ...drafts } = current.drafts;
+      const { [id]: _research, ...research } = current.research;
+      commit({
+        ...current,
+        opportunities: current.opportunities.filter((o) => o.id !== id),
+        drafts,
+        research,
+        contacts: current.contacts.filter((c) => c.opportunityId !== id),
+      });
+      return { ok: true };
+    },
+    [supabase, commit]
+  );
+
   const saveDraft = useCallback(
     (id: string, draft: Draft) => {
       commit({ ...stateRef.current, drafts: { ...stateRef.current.drafts, [id]: draft } });
@@ -256,6 +291,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       update,
       setStage: (id, stage) => update(id, { stage }),
       addLead,
+      deleteLead,
       saveDraft,
       getDraft: (id) => state.drafts[id] ?? generateDraft(opportunities.find((o) => o.id === id)!, senderName, settings.outreach.tone, settings.outreach.angle),
       contactsFor: (opportunityId) => state.contacts.filter((c) => c.opportunityId === opportunityId),
@@ -266,7 +302,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updateResearch,
       reset: () => void loadFromSupabase(),
     }),
-    [state, opportunities, loaded, update, addLead, saveDraft, addContact, removeContact, setResearch, updateResearch, loadFromSupabase, senderName, settings.outreach.tone, settings.outreach.angle]
+    [state, opportunities, loaded, update, addLead, deleteLead, saveDraft, addContact, removeContact, setResearch, updateResearch, loadFromSupabase, senderName, settings.outreach.tone, settings.outreach.angle]
   );
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
