@@ -170,7 +170,7 @@ export default function OutreachDraft() {
           </>
         }
       />
-      <div className="mx-auto w-full max-w-[1040px] px-8 py-10">
+      <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-8 py-10">
         <h1 className="font-mono text-[22px] font-bold">Outreach Studio</h1>
         <p className="mt-2 text-[13px] text-neutral-500">
           Built from the <strong className="font-semibold text-neutral-700">{opp.title}</strong> signal and your <strong className="font-semibold text-neutral-700">{opp.serviceLine ?? "core"}</strong> service line. Pick the angle, choose a subject line, and check how it will look before you send.

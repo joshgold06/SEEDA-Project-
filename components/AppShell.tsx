@@ -6,12 +6,15 @@ import { useAuth } from "@/lib/AuthContext";
 import { CommandPalette } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 
+const PUBLIC_PATHS = new Set(["/", "/privacy", "/login", "/reset-password"]);
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, passwordRecovery } = useAuth();
-  // Sign-in and password reset are outside the app: they have no sidebar and need no account.
-  const isLoginPage = pathname === "/login" || pathname === "/reset-password";
+  // The home page, the privacy note, sign-in and password reset are outside the app: they have no sidebar and need no
+  // account. The home page sends a signed-in person on to the app itself.
+  const isLoginPage = PUBLIC_PATHS.has(pathname);
 
   useEffect(() => {
     if (!loading && !user && !isLoginPage) router.replace("/login");
@@ -32,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <div className="flex min-w-0 flex-1">{children}</div>
+      <div className="app-content flex min-w-0 flex-1">{children}</div>
       <CommandPalette />
     </div>
   );

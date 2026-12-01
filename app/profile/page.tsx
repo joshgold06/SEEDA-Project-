@@ -49,7 +49,7 @@ export default function ProfilePage() {
   return (
     <main className="min-w-0 flex-1">
       <TopBar left={<Breadcrumbs items={[{ label: "Profile" }]} />} />
-      <div className="mx-auto max-w-[520px] px-8 py-14">
+      <div className="mx-auto max-w-[520px] px-4 sm:px-8 py-14">
         <div className="rounded-lg border border-line bg-surface p-7 shadow-sm">
           <div className="flex items-center gap-4">
             <Avatar initials={profile.initials} src={profile.avatarUrl} title={profile.name} size={56} />

@@ -47,6 +47,8 @@ export type AgentOutcome =
 const RUN_LIMIT_MS = 52_000;
 /** The shortest time worth starting an email draft in; below it the draft is left for a later run. */
 const MIN_DRAFT_MS = 9_000;
+/** The research must be done this far into a run, leaving the rest for the email. */
+const RESEARCH_BY_MS = 40_000;
 const BUSY_WAIT_MS = 4_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const timeLeft = (ctx: AgentContext) => RUN_LIMIT_MS - (Date.now() - ctx.startedAt);
@@ -264,7 +266,8 @@ export async function runAgentOnce(ctx: AgentContext, keys: AgentKeys): Promise<
     // Step 2: read the web.
     let doc: FindingsDoc;
     try {
-      doc = await researchLead(toResearchLead(lead), { tavily: keys.tavily, gemini: keys.gemini, model: keys.model });
+      // The research must leave time in the run to write the email.
+      doc = await researchLead(toResearchLead(lead), { tavily: keys.tavily, gemini: keys.gemini, model: keys.model, deadline: ctx.startedAt + RESEARCH_BY_MS });
     } catch (err) {
       const message = err instanceof Error ? err.message : "The research failed.";
       console.error("EPCMst: prep agent research failed.", JSON.stringify({ lead: lead.id, error: message, kind: err instanceof Error ? err.constructor.name : typeof err }));

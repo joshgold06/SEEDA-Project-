@@ -5,7 +5,8 @@ import { findPreset, resolveQuery } from "@/lib/leads/presets";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+// Some public registers answer slowly; the platform allows up to 60 seconds.
+export const maxDuration = 60;
 
 const Body = z.object({
   presetId: z.string().max(40).optional(),

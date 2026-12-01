@@ -74,7 +74,7 @@ export default function BriefPage() {
   return (
     <>
       <TopBar left={<Breadcrumbs items={[{ label: "Western Canada" }, { label: "Today's brief" }]} />} right={<></>} />
-      <div className="mx-auto w-full max-w-[920px] space-y-10 px-8 py-8">
+      <div className="mx-auto w-full max-w-[920px] space-y-10 px-4 sm:px-8 py-8">
         <section className="rounded-2xl bg-linear-to-br from-rail via-navy to-brand p-6 text-white shadow-md">
           <h1 className="text-[22px] font-bold">Today&apos;s brief</h1>
           <p className="mt-2 max-w-[600px] text-[13px] leading-relaxed text-white/80">

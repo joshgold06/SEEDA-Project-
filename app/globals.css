@@ -98,7 +98,12 @@ body { min-width: 320px; }
 }
 
 @media (max-width: 800px) {
+  /* Phones: the list and a lead stack instead of sitting side by side. The list shows only on its own page
+     (/scan, /shortlist), full width above that page's content; a lead's page shows just the lead. */
+  .app-content { flex-direction: column; }
   .signal-list { display: none; }
+  .signal-list[data-at-index="true"] { display: flex; position: static; width: 100%; height: 72vh; border-right: 0; border-bottom: 1px solid var(--color-line); }
+  .signal-list .kbd-hints { display: none; }
 }
 
 @media print {

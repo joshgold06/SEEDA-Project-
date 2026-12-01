@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EpcmstLogo } from "@/components/EpcmstLogo";
 import { useAuth } from "@/lib/AuthContext";
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [errorCode, setErrorCode] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [resending, setResending] = useState(false);
 
   const [magicEmail, setMagicEmail] = useState("");
@@ -40,11 +42,15 @@ export default function LoginPage() {
     if (redirectError) setError(redirectError);
   }, [redirectError]);
 
-  // After a successful reset the person is sent back here with ?reset=done.
+  // After a successful reset the person is sent back here with ?reset=done; the home page's
+  // "Create an account" opens the sign-up tab with ?mode=signup.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("reset") === "done") {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset") === "done") {
       setNotice("Your password was updated. Sign in with your new password.");
       window.history.replaceState(null, "", "/login");
+    } else if (params.get("mode") === "signup") {
+      setMode("signup");
     }
   }, []);
 
@@ -91,6 +97,11 @@ export default function LoginPage() {
         setErrorCode(code);
       }
     } else {
+      if (!agreed) {
+        setError("Please read and agree to the privacy note to create an account.");
+        setBusy(false);
+        return;
+      }
       const result = await signUp(email.trim(), password, { firstName: firstName.trim(), lastName: lastName.trim() });
       if (result.error) {
         setError(result.error);
@@ -142,7 +153,7 @@ export default function LoginPage() {
           <h1>
             <EpcmstLogo className="h-16 w-auto" />
           </h1>
-          <p className="mt-3 text-[13px] text-muted">Sign in to continue to your pipeline.</p>
+          <p className="mt-3 text-[13px] text-muted">{mode === "signup" ? "Create an account to start finding projects." : "Sign in to continue to your pipeline."}</p>
         </div>
 
         {mode === "reset" ? (
@@ -209,6 +220,18 @@ export default function LoginPage() {
               </div>
               <input id="login-password" type="password" required minLength={PASSWORD_MIN_LENGTH} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
             </div>
+            {mode === "signup" && (
+              <label className="flex items-start gap-2 text-[12px] font-normal leading-relaxed text-neutral-600">
+                <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-brand)]" />
+                <span>
+                  I have read the{" "}
+                  <Link href="/privacy" target="_blank" className="font-medium text-brand-dark underline">
+                    privacy note
+                  </Link>{" "}
+                  and agree to my name, email and the choices I make being stored to run my account.
+                </span>
+              </label>
+            )}
             {error && <p role="alert" className="text-[12px] leading-relaxed text-red-600">{error}</p>}
             {notice && <p role="status" className="rounded border border-brand-line bg-brand-soft px-3 py-2 text-[12px] font-normal leading-relaxed text-brand-dark">{notice}</p>}
             {errorCode === "email_not_confirmed" && email.trim() && (
@@ -229,7 +252,7 @@ export default function LoginPage() {
 
           {magicSent ? (
             <p className="rounded border border-brand-line bg-brand-soft px-3 py-2.5 text-[12.5px] text-brand-dark">
-              Check your email for the login link! It can take a minute, so check spam too. Open it in this same browser.
+              Check your email for the sign-in link. It can take a minute, so check spam too. Open it in this same browser.
             </p>
           ) : (
             <div className="space-y-2">
@@ -256,8 +279,23 @@ export default function LoginPage() {
           >
             Sign in with Google
           </button>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-neutral-500">
+            A magic link or Google sign-in creates an account if you don&apos;t have one. By using either, you agree to the{" "}
+            <Link href="/privacy" className="text-brand-dark underline">
+              privacy note
+            </Link>
+            .
+          </p>
         </div>
         )}
+        <p className="mt-5 flex justify-center gap-4 text-[12px] text-muted">
+          <Link href="/" className="hover:text-ink hover:underline">
+            ← What is EPCMst?
+          </Link>
+          <Link href="/privacy" className="hover:text-ink hover:underline">
+            Privacy note
+          </Link>
+        </p>
       </div>
     </div>
   );

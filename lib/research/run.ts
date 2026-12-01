@@ -13,7 +13,9 @@ export class ResearchError extends Error {
   constructor(
     message: string,
     public status: number,
-    public code: "not_configured" | "search_failed" | "ai_failed" | "nothing_found" = "search_failed"
+    public code: "not_configured" | "search_failed" | "ai_failed" | "nothing_found" = "search_failed",
+    /** The AI was busy or did not answer in time, so a smaller request may still work. */
+    public busy = false
   ) {
     super(message);
   }
@@ -33,6 +35,11 @@ export interface ResearchKeys {
   tavily: string;
   gemini: string;
   model: string;
+  /**
+   * When the answer must be ready (a Date.now() value). The server stops a request after 60 seconds, and a stopped
+   * request reaches the person as a bare error page, so the research keeps inside this instead.
+   */
+  deadline?: number;
 }
 
 export interface SourceText {
@@ -177,14 +184,21 @@ export function buildPrompt(lead: ResearchLead, sources: SourceText[]): string {
   return `PROJECT HEADLINE: ${lead.title}\nPublisher: ${lead.publisher ?? "unknown"}\nLocation: ${lead.location ?? "unknown"}\n${known}\n\nSOURCES\n\n${pages}`;
 }
 
-async function callGemini(prompt: string, keys: ResearchKeys): Promise<unknown> {
+async function callGemini(prompt: string, keys: ResearchKeys, totalMs?: number): Promise<unknown> {
   try {
-    return await callGeminiJson({ system: SYSTEM, prompt, schema: RESPONSE_SCHEMA, apiKey: keys.gemini, model: keys.model });
+    return await callGeminiJson({ system: SYSTEM, prompt, schema: RESPONSE_SCHEMA, apiKey: keys.gemini, model: keys.model, totalMs });
   } catch (err) {
-    if (err instanceof GeminiError) throw new ResearchError(err.message, err.status, err.kind === "not_configured" ? "not_configured" : "ai_failed");
+    if (err instanceof GeminiError) throw new ResearchError(err.message, err.status, err.kind === "not_configured" ? "not_configured" : "ai_failed", err.kind === "busy");
     throw err;
   }
 }
+
+/** The shortest time worth asking the AI in; below it the request would only be cut off. */
+const MIN_AI_MS = 8_000;
+/** When the AI is slow with every page, it is asked again with only the best few, shortened. */
+const SMALL_SOURCES = 5;
+const SMALL_SOURCE_CHARS = 1_500;
+const TOO_SLOW = "The research took longer than the server allows. Try again in a minute.";
 // --- Keeping only what can be proved ------------------------------------------------------
 
 /** Lower-case, one kind of quote and dash, single spaces: so a quote matches despite typography. */
@@ -256,9 +270,28 @@ export function verifyFindings(raw: unknown, sources: SourceText[], lead: Resear
 // --- The whole job -------------------------------------------------------------------------
 
 export async function researchLead(lead: ResearchLead, keys: ResearchKeys): Promise<FindingsDoc> {
-  const sources = await gatherSources(buildQueries(lead), keys.tavily);
-  if (sources.length === 0) return { findings: [], sources: [] };
-  const raw = await callGemini(buildPrompt(lead, sources), keys);
+  const timeLeft = () => (keys.deadline ?? Number.POSITIVE_INFINITY) - Date.now();
+  const allSources = await gatherSources(buildQueries(lead), keys.tavily);
+  if (allSources.length === 0) return { findings: [], sources: [] };
+  if (timeLeft() < MIN_AI_MS) throw new ResearchError(TOO_SLOW, 504, "ai_failed", true);
+
+  let sources = allSources;
+  let raw: unknown;
+  try {
+    raw = await callGemini(buildPrompt(lead, sources), keys, Math.max(MIN_AI_MS, timeLeft() - 1_000));
+  } catch (err) {
+    // A busy or slow AI often answers a smaller request in time: the best few pages, shortened. Every finding is still
+    // checked against the pages it was given, so a shorter request can miss a name but cannot add a wrong one.
+    if (!(err instanceof ResearchError) || !err.busy || allSources.length <= 2 || timeLeft() < MIN_AI_MS + 2_000) throw err;
+    sources = allSources.slice(0, SMALL_SOURCES).map((s) => ({ ...s, text: s.text.slice(0, SMALL_SOURCE_CHARS) }));
+    console.warn("EPCMst: research AI was slow, retrying with fewer pages.", JSON.stringify({ pages: sources.length, msLeft: timeLeft() }));
+    try {
+      raw = await callGemini(buildPrompt(lead, sources), keys, timeLeft() - 1_000);
+    } catch (retryErr) {
+      if (retryErr instanceof ResearchError && retryErr.busy) throw new ResearchError(TOO_SLOW, 504, "ai_failed", true);
+      throw retryErr;
+    }
+  }
   const findings = verifyFindings(raw, sources, lead);
   const listed: Source[] = sources.map((s) => ({ url: s.url, title: s.title }));
   return { findings, sources: listed };

@@ -75,7 +75,7 @@ export default function ScanHome() {
   return (
     <>
       <TopBar left={<Breadcrumbs items={[{ label: "Western Canada" }, { label: "Capital projects" }]} />} right={<></>} />
-      <div className="mx-auto w-full max-w-[920px] px-8 py-8">
+      <div className="mx-auto w-full max-w-[920px] px-4 sm:px-8 py-8">
         <section className="rise-in overflow-hidden rounded-2xl bg-linear-to-br from-rail via-navy to-brand p-6 text-white shadow-md">
           <div className="flex items-center gap-3.5">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface"><EpcmstMark className="size-7" /></span>

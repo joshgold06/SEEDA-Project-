@@ -85,6 +85,9 @@ export function SignalList({ mode }: { mode: "scan" | "shortlist" }) {
   });
 
   const heading = mode === "scan" ? "Morning Scan" : "Shortlist";
+  // On a phone the list and a lead cannot sit side by side: the list fills the screen on the list page itself, and a
+  // lead's own page shows only the lead, with its back arrow returning here.
+  const atIndex = pathname === "/scan" || pathname === "/shortlist";
   const liveCount = base.filter((o) => !o.dismissed).length;
   const newCount = mode === "scan" ? base.filter((o) => !o.dismissed && isNewSince(o.createdAt, previousVisit)).length : 0;
   const count = activeCount
@@ -92,7 +95,7 @@ export function SignalList({ mode }: { mode: "scan" | "shortlist" }) {
     : mode === "scan" ? (newCount ? `${newCount} new` : `${liveCount} leads`) : `${base.length} spotted`;
 
   return (
-    <aside className="signal-list no-print sticky top-0 flex h-screen w-[316px] shrink-0 flex-col border-r border-line bg-surface">
+    <aside data-at-index={atIndex ? "true" : undefined} className="signal-list no-print sticky top-0 flex h-screen w-[316px] shrink-0 flex-col border-r border-line bg-surface">
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[14px] font-semibold">{heading}</h2>
@@ -162,7 +165,7 @@ export function SignalList({ mode }: { mode: "scan" | "shortlist" }) {
           <li className="px-4 py-10 text-center text-[12px] text-neutral-500">{query || activeCount ? `No ${mode === "scan" ? "leads" : "shortlisted leads"} match ${activeCount ? "these filters" : "your search"}.` : mode === "scan" ? "No leads yet. They'll appear here as searches finish." : "Nothing shortlisted yet."}</li>
         )}
       </ul>
-      <p className="border-t border-line px-4 py-2 text-[10.5px] text-neutral-500">
+      <p className="kbd-hints border-t border-line px-4 py-2 text-[10.5px] text-neutral-500">
         {(mode === "scan" ? [["J", "K"], ["S"], ["X"]] : [["J", "K"], ["X"]]).map((keys, i) => (
           <span key={i} className="mr-2.5 inline-flex items-center gap-1">
             {keys.map((k) => <kbd key={k} className="rounded border border-line bg-neutral-50 px-1 font-mono text-[9.5px] text-ink">{k}</kbd>)}

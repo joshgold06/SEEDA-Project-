@@ -17,6 +17,8 @@ const DAILY_LIMIT = DAILY_LIMITS.research;
 const DEFAULT_MODEL = "gemini-3.6-flash";
 
 export async function POST(request: Request) {
+  // The server stops a request at 60 seconds; the research must finish, and be saved, well before then.
+  const deadline = Date.now() + 50_000;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return Response.json({ error: "The server is missing its Supabase settings." }, { status: 500 });
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
 
   let doc;
   try {
-    doc = await researchLead(forLead, { tavily, gemini, model: process.env.GEMINI_MODEL || DEFAULT_MODEL });
+    doc = await researchLead(forLead, { tavily, gemini, model: process.env.GEMINI_MODEL || DEFAULT_MODEL, deadline });
   } catch (err) {
     if (err instanceof ResearchError) return Response.json({ error: err.message, code: err.code }, { status: err.status });
     console.error("EPCMst: research failed.", err instanceof Error ? err.message : err);

@@ -1,3 +1,5 @@
+import { failureMessage, readJson } from "../http";
+
 export interface DiscoverResult {
   /** "official" for a register or permit source, "news" for a Google News search. */
   kind?: "news" | "official";
@@ -21,9 +23,9 @@ export async function runDiscover(token: string, payload: { presetId?: string; q
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...payload, assignee }),
     });
-    const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error ?? "The search failed." };
-    return { ok: true, result: data as DiscoverResult };
+    const data = await readJson(res);
+    if (!res.ok) return { ok: false, error: failureMessage(res, data, "The search failed.") };
+    return { ok: true, result: data as unknown as DiscoverResult };
   } catch {
     return { ok: false, error: "Couldn't reach the server. Check your connection and try again." };
   }
