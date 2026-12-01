@@ -52,10 +52,11 @@ begin
          a.opportunity_id,
          case when g.name is not null then 'Specialist support for ' || g.name || '''s work'
               else 'Specialist support for your project' end,
-         E'Hello,\n\nI hope you are well. I am reaching out about a recent news report: "' || o.title
-           || E'".\n\nSEEDA''s EPCMst network connects project teams with pre-vetted specialists for short-term, targeted input. It is meant for teams that already cover most of what they need and want the remaining expertise without a long engagement. We have experience in '
-           || coalesce(o.service_line, 'engineering, procurement and construction')
-           || E'.\n\nWould you be open to a short conversation about where outside specialist input could help?\n\nBest,\nTest Account',
+         -- The headline without the outlet's name, and only facts SEEDA can stand behind (no claimed experience in
+         -- the project's own category), as the app's generator writes it.
+         E'Hello,\n\nI hope you are well. I am reaching out about a recent news report: "' || regexp_replace(o.title, ' [|] [^|]{2,40}$', '')
+           || E'".\n\nSEEDA''s EPCMst network connects project teams with pre-vetted specialists for short-term, targeted input. It is meant for teams that already cover most of what they need and want the remaining expertise without a long engagement.'
+           || E'\n\nWould you be open to a short conversation about where outside specialist input could help?\n\nBest,\nTest Account',
          (array['Warm', 'Direct', 'Technical'])[1 + (row_number() over (order by a.opportunity_id))::int % 3],
          a.updated_at
   from lead_actions a

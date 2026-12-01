@@ -73,7 +73,7 @@ export default function MapPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <TopBar left={<Breadcrumbs items={[{ label: "Western Canada" }, { label: "Map" }]} />} />
+      <TopBar left={<Breadcrumbs items={[{ label: "Western Canada & Ontario" }, { label: "Map" }]} />} />
 
       <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Zoom to a province">

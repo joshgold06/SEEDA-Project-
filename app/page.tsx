@@ -69,7 +69,7 @@ export default function Home() {
             Find the capital projects worth calling about, before the request for proposals goes out.
           </h1>
           <p className="mt-5 max-w-[640px] text-[15px] leading-relaxed text-white/75 sm:text-[16.5px]">
-            EPCMst watches public records and news across Western Canada, scores each project for SEEDA&apos;s specialist network, finds who owns and builds it, and drafts the first email for you to review.
+            EPCMst watches public records and news across Western Canada and Ontario, scores each project for SEEDA&apos;s specialist network, finds who owns and builds it, and drafts the first email for you to review.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login?mode=signup" className="rounded bg-brand px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-brand-hover">

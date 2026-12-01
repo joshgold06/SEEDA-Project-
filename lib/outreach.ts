@@ -19,16 +19,18 @@ export const OWNER_UNNAMED = "Not identified in headline";
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 const subjectName = (o: Opportunity) => (o.owner && o.owner !== OWNER_UNNAMED && o.owner !== "Unknown owner" ? o.owner : null);
 
-function angleParagraph(angle: AngleId, serviceLine: string): string {
+// Only facts SEEDA can stand behind (the same ones the AI writer is limited to in lib/ai/claims.ts). The project's
+// category describes the project, never the sender's experience, so it is not used here.
+function angleParagraph(angle: AngleId): string {
   switch (angle) {
     case "schedule":
-      return `Projects at this stage often need extra hands in a short window. SEEDA's EPCMst network places pre-vetted specialists quickly, for a defined stretch of work, so your core team keeps its schedule without hiring for a role that is only needed for a few months. We have experience in ${serviceLine}.`;
+      return `Projects at this stage often need extra hands in a short window. SEEDA's EPCMst network places pre-vetted specialists quickly, for a defined stretch of work, so your core team keeps its schedule without hiring for a role that is only needed for a few months.`;
     case "field":
-      return `We run SeeRem, our own platform that gives project owners real-time, auditable field data during execution, backed by the pre-vetted specialists in SEEDA's EPCMst network. It is meant to sit alongside the team you already have. We have experience in ${serviceLine}.`;
+      return `We run SeeRem, our own platform that gives project owners real-time, auditable field data during execution, backed by the pre-vetted specialists in SEEDA's EPCMst network. It is meant to sit alongside the team you already have.`;
     case "heavy":
-      return `SEEDA has supported numerous heavy industrial EPC projects across North America and globally, and the EPCMst network lets us bring that experience to a team as short-term, targeted specialist input. We have experience in ${serviceLine}.`;
+      return `SEEDA has supported numerous heavy industrial EPC projects across North America and globally, and the EPCMst network lets us bring that experience to a team as short-term, targeted specialist input.`;
     default:
-      return `SEEDA's EPCMst network connects project teams with pre-vetted specialists for short-term, targeted input. It is meant for teams that already cover most of what they need and want the remaining expertise without a long engagement. We have experience in ${serviceLine}.`;
+      return `SEEDA's EPCMst network connects project teams with pre-vetted specialists for short-term, targeted input. It is meant for teams that already cover most of what they need and want the remaining expertise without a long engagement.`;
   }
 }
 
@@ -51,18 +53,36 @@ export function subjectOptions(o: Opportunity, angle: AngleId = DEFAULT_ANGLE): 
   return { a, b: `Quick question about ${clip(o.fullTitle ?? o.title, 30)}` };
 }
 
+/** A headline as a project name: without the outlet's name ("... | Business News") or a register's tag. */
+export function cleanHeadline(title: string): string {
+  return title
+    .replace(/:\s*BC environmental assessment,.*$/i, "")
+    .replace(/\s+[|\u2013\u2014-]\s+[^|\u2013\u2014-]{2,40}$/, "")
+    .trim();
+}
+
 export function generateDraft(o: Opportunity, senderName: string, tone: Tone = "Warm", angle: AngleId = DEFAULT_ANGLE, recipient?: string): Draft {
   // Found leads (news, official records, permits): the pitch is short-term specialist expertise for a team's
   // remaining knowledge gap (the EPCMst model), aimed at people on the project, not a bid.
   if (isFound(o)) {
-    const project = o.fullTitle ?? o.title;
+    const project = cleanHeadline(o.fullTitle ?? o.title);
     const opening = tone === "Direct" ? "I am reaching out about" : tone === "Technical" ? "I wanted to connect about the technical side of" : "I hope you are well. I am reaching out about";
     const who = recipient ?? o.contactRole;
-    const body = `Hello${who ? ` ${who}` : ""},\n\n${opening} ${sourceNoun(o.type)}: "${project}".\n\n${angleParagraph(angle, o.serviceLine ?? "engineering, procurement and construction")}\n\nWould you be open to a short conversation about where outside specialist input could help?\n\nBest,\n${senderName}`;
+    const body = `Hello${who ? ` ${who}` : ""},\n\n${opening} ${sourceNoun(o.type)}: "${project}".\n\n${angleParagraph(angle)}\n\nWould you be open to a short conversation about where outside specialist input could help?\n\nBest,\n${senderName}`;
     return { tone, subject: subjectOptions(o, angle).a, body, updatedAt: Date.now() };
   }
-  const greeting = tone === "Direct" ? "I am reaching out regarding" : tone === "Technical" ? "I wanted to connect about the technical scope for" : "I hope you are well. I am reaching out regarding";
-  return { tone, subject: subjectOptions(o, angle).a, body: `Hello ${recipient ?? o.contactRole ?? o.owner},\n\n${greeting} the ${o.title} opportunity (${o.ref}). Our team has relevant experience in ${o.serviceLine ?? "municipal water and wastewater infrastructure"}, and we would welcome a short conversation about how we could support the next phase.\n\nWould you be open to a 20-minute technical brief next week?\n\nBest,\n${senderName}`, updatedAt: Date.now() };
+  const greeting = tone === "Direct" ? "I am reaching out regarding" : tone === "Technical" ? "I wanted to connect about the technical scope of" : "I hope you are well. I am reaching out regarding";
+  const who = recipient ?? o.contactRole ?? subjectName(o);
+  return { tone, subject: subjectOptions(o, angle).a, body: `Hello${who ? ` ${who}` : ""},
+
+${greeting} ${o.title}.
+
+${angleParagraph(angle)}
+
+Would you be open to a short conversation about where outside specialist input could help?
+
+Best,
+${senderName}`, updatedAt: Date.now() };
 }
 
 export const LINKEDIN_NOTE_LIMIT = 300;
