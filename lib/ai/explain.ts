@@ -130,9 +130,9 @@ export function checkAnswer(raw: z.infer<typeof Output>, record: string): Explai
   return { projectType: raw.project_type, scale, stage, deadline, whyItMatters: why, confirmNext: raw.confirm_next.map((s) => s.trim()).filter(Boolean), dropped };
 }
 
-export async function explainRecord(input: ExplainInput, opts: { apiKey: string; model?: string }): Promise<Explained> {
+export async function explainRecord(input: ExplainInput, opts: { apiKey: string; model?: string; totalMs?: number }): Promise<Explained> {
   try {
-    const raw = await callGeminiJson({ system: SYSTEM, prompt: buildExplainPrompt(input), schema: RESPONSE_SCHEMA, apiKey: opts.apiKey, model: opts.model });
+    const raw = await callGeminiJson({ system: SYSTEM, prompt: buildExplainPrompt(input), schema: RESPONSE_SCHEMA, apiKey: opts.apiKey, model: opts.model, totalMs: opts.totalMs });
     const parsed = Output.safeParse(raw);
     if (!parsed.success) throw new ExplainError("The AI's answer wasn't usable. Try again.", 502, "failed");
     return checkAnswer(parsed.data, `${input.title} ${input.text}`);

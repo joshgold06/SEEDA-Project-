@@ -152,7 +152,7 @@ export default function MapPage() {
                     </button>
                   </li>
                 ))}
-                {groups.length === 0 && <li className="px-2 py-1.5 text-[12px] text-neutral-500">Nothing to show yet.</li>}
+                {groups.length === 0 && <li className="px-2 py-1.5 text-[12px] text-neutral-500">{loaded ? "Nothing to show yet." : "Loading…"}</li>}
               </ul>
 
               <div className="mt-4 border-t border-line pt-3">

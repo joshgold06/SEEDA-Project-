@@ -67,7 +67,7 @@ export function parseEao(results: EaoProject[]): OfficialRecord[] {
       stage: phase,
       stageNote: p.eaStatus ? `Assessment decision: ${p.eaStatus}` : "via the BC EAO project register",
       documentName: "BC EAO project page",
-      overview: `Listed on the BC Environmental Assessment Office project register, currently in "${phase}". Proponent: ${proponent ?? "not given"}.${p.location ? ` Location: ${p.location.trim()}.` : ""} ${description ? `The register describes it as: ${description.slice(0, 700)}${description.length > 700 ? "…" : ""}` : "The register gives no description."}`,
+      overview: `Listed on the BC Environmental Assessment Office project register, currently in "${phase}". Proponent: ${proponent ? proponent.replace(/\.+$/, "") : "not given"}.${p.location ? ` Location: ${p.location.trim().replace(/\.+$/, "")}.` : ""} ${description ? `The register describes it as: ${description.slice(0, 700)}${description.length > 700 ? "…" : ""}` : "The register gives no description."}`,
     });
   }
   return records;

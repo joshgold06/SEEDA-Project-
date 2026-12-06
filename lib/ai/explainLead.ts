@@ -3,7 +3,7 @@ import { OWNER_NOT_NAMED, type OpportunityRow } from "../supabase/mappers";
 import { explainRecord, type Explained } from "./explain";
 
 /** Reads one saved lead and has the AI summarise its own record text. Shared by the Explain button and the daily run. */
-export function explainSavedLead(lead: OpportunityRow, opts: { apiKey: string; model?: string }): Promise<Explained> {
+export function explainSavedLead(lead: OpportunityRow, opts: { apiKey: string; model?: string; totalMs?: number }): Promise<Explained> {
   const org = Array.isArray(lead.organizations) ? lead.organizations[0] : lead.organizations;
   const owner = org?.name && org.name !== OWNER_NOT_NAMED ? org.name : lead.involved?.primary && lead.involved.primary !== OWNER_NOT_NAMED ? lead.involved.primary : undefined;
   return explainRecord(

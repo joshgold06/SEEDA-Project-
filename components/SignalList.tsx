@@ -90,7 +90,9 @@ export function SignalList({ mode }: { mode: "scan" | "shortlist" }) {
   const atIndex = pathname === "/scan" || pathname === "/shortlist";
   const liveCount = base.filter((o) => !o.dismissed).length;
   const newCount = mode === "scan" ? base.filter((o) => !o.dismissed && isNewSince(o.createdAt, previousVisit)).length : 0;
-  const count = activeCount
+  const count = !loaded
+    ? "Loading…"
+    : activeCount
     ? `${mode === "scan" ? liveCount : base.length} of ${mode === "scan" ? universe.filter((o) => !o.dismissed).length : universe.length}`
     : mode === "scan" ? (newCount ? `${newCount} new` : `${liveCount} leads`) : `${base.length} spotted`;
 

@@ -65,7 +65,9 @@ export default function BriefPage() {
   );
 
   const run = feed.lastRun;
-  const runNote = !feed.available
+  const runNote = feed.loading
+    ? "Checking when the last automatic scan ran…"
+    : !feed.available
     ? "Automatic updates are not set up yet. Run the 0009 SQL file in Supabase to switch on triggers."
     : run
       ? `Last automatic scan ${timeAgo(new Date(run.finishedAt ?? run.startedAt).getTime())}: ${run.added} new lead${run.added === 1 ? "" : "s"}, ${run.updated} updated, ${run.triggers} trigger${run.triggers === 1 ? "" : "s"}.${run.failedSearches ? ` ${run.failedSearches} search${run.failedSearches === 1 ? "" : "es"} could not be reached.` : ""}`

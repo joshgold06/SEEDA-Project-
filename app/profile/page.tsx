@@ -96,7 +96,7 @@ export default function ProfilePage() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-neutral-500">Account created</dt>
-              <dd className="font-medium">{user.created_at ? new Date(user.created_at).toLocaleDateString() : "—"}</dd>
+              <dd className="font-medium">{user.created_at ? new Date(user.created_at).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" }) : "—"}</dd>
             </div>
           </dl>
 

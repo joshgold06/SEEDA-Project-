@@ -12,6 +12,9 @@ const JOB = "daily-insights";
 const LIMIT = 10;
 // A summary can take several seconds, so none is started once this much of the 60 seconds has passed.
 const START_BEFORE_MS = 45_000;
+// Every AI call is cut short by this point, leaving time to record the run. Without it, a summary started at 44
+// seconds could run past the host's 60-second limit and the run would be killed before it was recorded.
+const STOP_BY_MS = 53_000;
 
 export async function GET(request: Request) {
   const auth = authoriseCron(request);
@@ -23,7 +26,7 @@ export async function GET(request: Request) {
 
   const startedAt = Date.now();
   const { data: run } = await admin.from("job_runs").insert({ job: JOB }).select("id").single();
-  const result = await prepareInsights(admin, { apiKey, model: process.env.GEMINI_MODEL || undefined, limit: LIMIT, budgetMs: START_BEFORE_MS });
+  const result = await prepareInsights(admin, { apiKey, model: process.env.GEMINI_MODEL || undefined, limit: LIMIT, budgetMs: START_BEFORE_MS, stopByMs: STOP_BY_MS });
   const summary = { ...result, seconds: Math.round((Date.now() - startedAt) / 1000) };
   if (run?.id) await admin.from("job_runs").update({ finished_at: new Date().toISOString(), ok: true, summary }).eq("id", run.id);
   return Response.json({ ok: true, ...summary });

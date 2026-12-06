@@ -59,7 +59,7 @@ export function parseIaac(json: unknown): OfficialRecord[] {
       stage: `Federal assessment ${(a.project_state_en ?? "in progress").toLowerCase()}`,
       stageNote: a.responsible_authority_en ? `Authority: ${a.responsible_authority_en}` : "via the Canadian Impact Assessment Registry",
       documentName: `Impact Assessment Registry, project ${a.project_id}`,
-      overview: `Listed on the Canadian Impact Assessment Registry${date ? ` on ${new Date(date).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}. Proponent: ${a.proponent_en ?? "not given"}. ${a.responsible_authority_en ? `Responsible authority: ${a.responsible_authority_en}. ` : ""}${description ? `The registry describes it as: ${description.slice(0, 700)}${description.length > 700 ? "…" : ""}` : "The registry gives no description."}${value ? ` It mentions a value of ${formatMoney(value)}.` : ""}`,
+      overview: `Listed on the Canadian Impact Assessment Registry${date ? ` on ${new Date(date).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}. Proponent: ${a.proponent_en ? a.proponent_en.trim().replace(/\.+$/, "") : "not given"}. ${a.responsible_authority_en ? `Responsible authority: ${a.responsible_authority_en.trim().replace(/\.+$/, "")}. ` : ""}${description ? `The registry describes it as: ${description.slice(0, 700)}${description.length > 700 ? "…" : ""}` : "The registry gives no description."}${value ? ` It mentions a value of ${formatMoney(value)}.` : ""}`,
     });
   }
   return records;

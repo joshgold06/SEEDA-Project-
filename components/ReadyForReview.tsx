@@ -177,7 +177,11 @@ export function ReadyForReview() {
                       <p className="mt-2 text-[12px] text-neutral-500">No email was drafted. Use “Write with AI” in the Outreach Studio.</p>
                     )}
 
-                    <p className="mt-3 text-[11.5px] text-warn">Drafted from web research nobody has confirmed yet. Check each source on the lead page before you send. Nothing has been sent.</p>
+                    <p className="mt-3 text-[11.5px] text-warn">
+                      {prep.draft
+                        ? "Drafted from web research nobody has confirmed yet. Check each source on the lead page before you send. Nothing has been sent."
+                        : "Found by web research nobody has confirmed yet. Check each source on the lead page before you write."}
+                    </p>
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button variant="primary" onClick={() => void open(prep, lead)} disabled={opening === prep.opportunityId}>

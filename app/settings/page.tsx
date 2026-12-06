@@ -367,7 +367,7 @@ export default function SettingsPage() {
               onChange={(e) => update((s) => ({ ...s, outreach: { ...s.outreach, signature: e.target.value } }))}
               maxLength={SIGNATURE_MAX}
               rows={3}
-              placeholder={"Josh Goldstein\nBusiness Development, SEEDA"}
+              placeholder={"Your name\nBusiness Development, SEEDA"}
               className="w-full rounded border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-neutral-400"
             />
           </Field>

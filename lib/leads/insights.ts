@@ -29,8 +29,22 @@ export interface PrepareResult {
  * Writes summaries for the best leads that don't have one yet, a few at a time, until the time budget is used.
  * The free AI plan is small, so it prepares a handful each day, best score first, and stops at the first "busy" answer.
  */
-export async function prepareInsights(admin: SupabaseClient, opts: { apiKey: string; model?: string; limit: number; budgetMs: number }): Promise<PrepareResult> {
+export async function prepareInsights(
+  admin: SupabaseClient,
+  opts: {
+    apiKey: string;
+    model?: string;
+    limit: number;
+    /** No new summary is started after this much time. */
+    budgetMs: number;
+    /** Every AI call must be finished by this much time, so the run is never cut off by the host's time limit. */
+    stopByMs: number;
+  }
+): Promise<PrepareResult> {
   const startedAt = Date.now();
+  const left = () => opts.stopByMs - (Date.now() - startedAt);
+  // Too little time left for an AI call to have a fair chance of answering.
+  const MIN_CALL_MS = 8_000;
   const result: PrepareResult = { prepared: 0, failed: 0 };
 
   const { data: have } = await admin.from("lead_insights").select("opportunity_id");
@@ -50,7 +64,8 @@ export async function prepareInsights(admin: SupabaseClient, opts: { apiKey: str
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const attempt = async (lead: OpportunityRow): Promise<"ok" | "busy" | "failed"> => {
     try {
-      const summary = await explainSavedLead(lead, { apiKey: opts.apiKey, model: opts.model });
+      // The call gets only the time the run has left, less a moment to save the answer.
+      const summary = await explainSavedLead(lead, { apiKey: opts.apiKey, model: opts.model, totalMs: left() - 1_500 });
       return (await storeInsight(admin, lead.id, summary)) ? "ok" : "failed";
     } catch (err) {
       return (err as { code?: string }).code === "busy" ? "busy" : "failed";
@@ -59,12 +74,12 @@ export async function prepareInsights(admin: SupabaseClient, opts: { apiKey: str
 
   let busyInARow = 0;
   for (const lead of todo) {
-    if (Date.now() - startedAt > opts.budgetMs) {
+    if (Date.now() - startedAt > opts.budgetMs || left() < MIN_CALL_MS) {
       result.stoppedBecause = "time";
       break;
     }
     let outcome = await attempt(lead);
-    if (outcome === "busy" && Date.now() - startedAt + 6_000 < opts.budgetMs) {
+    if (outcome === "busy" && Date.now() - startedAt + 6_000 < opts.budgetMs && left() - 5_000 >= MIN_CALL_MS) {
       await sleep(5_000);
       outcome = await attempt(lead);
     }
