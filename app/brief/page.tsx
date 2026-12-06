@@ -138,7 +138,9 @@ export default function BriefPage() {
 
         <section className="space-y-4">
           <SectionTitle icon={<CalendarClock className="size-4 text-brand-dark" aria-hidden />} title="Tenders closing within a week" note="Federal tenders with a closing date in the next seven days." />
-          {closing.length === 0 ? (
+          {!loaded ? (
+            <p className="text-[12.5px] text-neutral-500">Loading…</p>
+          ) : closing.length === 0 ? (
             <p className="rounded-lg border border-line bg-neutral-50 p-4 text-[12.5px] text-neutral-600">None closing in the next seven days.</p>
           ) : (
             <ul className="space-y-2">
@@ -160,7 +162,9 @@ export default function BriefPage() {
             title="Best new leads"
             note={previousVisit ? `Added since your last visit (${day(previousVisit)}), highest score first. The AI summary is prepared in advance when there is one.` : "Added in the last seven days, highest score first. The AI summary is prepared in advance when there is one."}
           />
-          {newLeads.length === 0 ? (
+          {!loaded ? (
+            <p className="text-[12.5px] text-neutral-500">Loading…</p>
+          ) : newLeads.length === 0 ? (
             <p className="rounded-lg border border-line bg-neutral-50 p-4 text-[12.5px] text-neutral-600">Nothing new since your last visit.</p>
           ) : (
             <ul className="space-y-2.5">

@@ -35,7 +35,7 @@ export function ReadyForReview() {
   const router = useRouter();
   const { session, user, profile } = useAuth();
   const { settings } = useSettings();
-  const { opportunities, update, saveDraft, setResearch, researchFor } = useStore();
+  const { opportunities, loaded, update, saveDraft, setResearch, researchFor } = useStore();
   const feed = usePrepFeed();
   const supabase = useRef(isSupabaseConfigured ? createClient() : null).current;
   const [dismissed, setDismissed] = useState<string[] | null>(null);
@@ -116,7 +116,8 @@ export function ReadyForReview() {
         </p>
       )}
 
-      {feed.loading ? (
+      {/* The leads come from the store, so until it has loaded every prepared lead would look missing. */}
+      {feed.loading || !loaded ? (
         <p className="text-[12.5px] text-neutral-500">Loading…</p>
       ) : items.length === 0 ? (
         <p className="rounded-lg border border-line bg-neutral-50 p-4 text-[12.5px] text-neutral-600">
